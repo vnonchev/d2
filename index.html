@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Enigma Rune Calculator - Diablo 2</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💎</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Cinzel', 'Palatino Linotype', serif;
+    background: linear-gradient(180deg, #0a0a0f, #12100a 40%, #0d0b08);
+    color: #c4a862;
+    min-height: 100vh;
+    padding: 20px 12px 40px;
+  }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: #1a1710; }
+  ::-webkit-scrollbar-thumb { background: #4a3d20; border-radius: 3px; }
+
+  .header { text-align: center; margin-bottom: 16px; }
+  .header .sub { font-size: 10px; letter-spacing: 5px; color: #6b5a30; text-transform: uppercase; margin-bottom: 4px; }
+  .header h1 {
+    font-size: 28px; font-weight: 700; color: #e8d48b;
+    text-shadow: 0 0 24px rgba(232,212,139,0.25); letter-spacing: 3px;
+  }
+  .header .desc { font-family: 'Crimson Text', serif; font-size: 13px; color: #8a7a4a; font-style: italic; margin-top: 3px; }
+
+  .status {
+    max-width: 520px; margin: 0 auto 12px; text-align: center;
+    border-radius: 8px; padding: 12px 16px; transition: background 0.3s, border-color 0.3s;
+  }
+  .status.ok { background: rgba(80,200,120,0.08); border: 1px solid #2a4030; }
+  .status.no { background: rgba(232,80,80,0.06); border: 1px solid #3a2018; }
+  .status-title { font-size: 16px; font-weight: 700; letter-spacing: 2px; }
+  .status.ok .status-title { color: #50c878; }
+  .status.no .status-title { color: #e85050; }
+  .status-parts {
+    display: flex; justify-content: center; gap: 20px; margin-top: 8px;
+    font-family: 'Crimson Text', serif; font-size: 13px;
+  }
+  .status-part .rname { font-family: 'Cinzel', serif; font-weight: 600; }
+
+  .controls {
+    max-width: 520px; margin: 0 auto 14px;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+  }
+  .toggle { cursor: pointer; user-select: none; display: inline-flex; align-items: center; gap: 8px; }
+  .toggle-track {
+    width: 36px; height: 20px; border-radius: 10px; position: relative;
+    transition: background 0.2s, border-color 0.2s; flex-shrink: 0;
+  }
+  .toggle-track.on { background: #2a5030; border: 1px solid #50c878; }
+  .toggle-track.off { background: #2a2418; border: 1px solid #3a3020; }
+  .toggle-thumb {
+    width: 16px; height: 16px; border-radius: 50%; background: #e8d48b;
+    position: absolute; top: 2px; transition: left 0.2s;
+  }
+  .toggle-track.on .toggle-thumb { left: 18px; }
+  .toggle-track.off .toggle-thumb { left: 2px; }
+  .toggle-label { font-family: 'Crimson Text', serif; font-size: 12px; color: #8a7a4a; }
+
+  .btn-clear {
+    background: transparent; border: 1px solid #2a2418; color: #6b5a30;
+    padding: 3px 12px; border-radius: 4px; cursor: pointer; font-size: 10px;
+    font-family: 'Crimson Text', serif; letter-spacing: 1px; transition: border-color 0.2s;
+  }
+  .btn-clear:hover { border-color: #4a3d20; color: #8a7a4a; }
+
+  .table { max-width: 520px; margin: 0 auto; }
+  .table-head {
+    display: grid; grid-template-columns: 70px 56px 30px 50px 14px 50px;
+    padding: 5px 8px; font-size: 9px; color: #6b5a30;
+    letter-spacing: 1px; text-transform: uppercase;
+    border-bottom: 1px solid #2a2418; margin-bottom: 3px; align-items: center;
+  }
+  .row {
+    display: grid; grid-template-columns: 70px 56px 30px 50px 14px 50px;
+    padding: 4px 8px; align-items: center; margin-bottom: 1px; border-radius: 3px;
+    border-left: 2px solid transparent; transition: background 0.15s;
+  }
+  .row:hover { background: rgba(232,212,139,0.03) !important; }
+  .row.target { background: rgba(232,212,139,0.07); border-left-color: #e8d48b; }
+  .row.cutoff { background: rgba(80,200,120,0.04); border-left-color: rgba(80,200,120,0.27); }
+  .row.even { background: rgba(20,18,12,0.25); }
+
+  .row .rname { font-size: 12px; color: #8a7a4a; }
+  .row .rname .num { font-size: 9px; color: #3a3020; margin-left: 3px; }
+  .row.target .rname { font-size: 14px; font-weight: 700; color: #e8d48b; }
+
+  .row input[type=number] {
+    background: #1a1710; border: 1px solid #2a2418; color: #e8d48b;
+    font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 14px;
+    padding: 4px 2px; width: 52px; text-align: center; border-radius: 3px; outline: none;
+    transition: border-color 0.2s;
+  }
+  .row input[type=number]:focus { border-color: #6b5a30; box-shadow: 0 0 6px rgba(107,90,48,0.3); }
+  input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type=number] { -moz-appearance: textfield; }
+
+  .divisor { text-align: center; font-size: 10px; font-family: 'Crimson Text', serif; font-weight: 600; }
+  .divisor.d3 { color: #e85050; }
+  .divisor.d2 { color: #50c878; }
+  .total-col { text-align: center; font-family: monospace; font-size: 12px; }
+  .arrow-col { text-align: center; font-size: 10px; color: #3a3020; }
+  .left-col { text-align: center; font-family: monospace; font-size: 14px; transition: color 0.2s; }
+
+  .legend {
+    max-width: 520px; margin: 16px auto 0;
+    font-family: 'Crimson Text', serif; font-size: 12px;
+    color: #6b5a30; line-height: 1.6;
+    border-top: 1px solid #2a2418; padding-top: 12px;
+  }
+  .legend strong { color: #8a7a4a; }
+
+  @media (max-width: 400px) {
+    .table-head, .row { grid-template-columns: 58px 50px 26px 44px 12px 44px; font-size: 11px; }
+    .row input[type=number] { width: 44px; font-size: 13px; }
+    .row .rname { font-size: 11px; }
+    .row.target .rname { font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="sub">Rune Stash Calculator</div>
+  <h1>ENIGMA</h1>
+  <div class="desc">Jah + Ith + Ber — 3os Body Armor</div>
+</div>
+
+<div id="status" class="status no">
+  <div class="status-title" id="status-title">✗ NOT ENOUGH RUNES</div>
+  <div class="status-parts" id="status-parts"></div>
+</div>
+
+<div class="controls">
+  <div class="toggle" id="toggle-reserve">
+    <div class="toggle-track on" id="toggle-track">
+      <div class="toggle-thumb"></div>
+    </div>
+    <span class="toggle-label">Reserve Enigma runes before cubing</span>
+  </div>
+  <button class="btn-clear" id="btn-clear">CLEAR</button>
+</div>
+
+<div class="table">
+  <div class="table-head">
+    <div>Rune</div>
+    <div style="text-align:center">Have</div>
+    <div style="text-align:center">÷</div>
+    <div style="text-align:center">Total</div>
+    <div></div>
+    <div style="text-align:center">Left</div>
+  </div>
+  <div id="rows"></div>
+</div>
+
+<div class="legend">
+  <strong>Columns:</strong>
+  <b>Have</b> = your stash.
+  <b>Total</b> = stash + cubed in from below (shown only when inflow occurs).
+  <b>Left</b> = remainder after cubing up.
+  <br><br>
+  <strong>Reserve toggle:</strong>
+  When on, 1× Jah, 1× Ith, and 1× Ber are set aside before cascading so they don't get cubed away.
+  <span style="color:#e85050">Try turning it off</span> to see how greedily cubing changes the result!
+  <br><br>
+  <strong>Ratio:</strong>
+  <span style="color:#e85050">÷3</span> for El (#1) → Lem (#20),
+  <span style="color:#50c878">÷2</span> for Pul (#21) → Zod (#33).
+</div>
+
+<script>
+(function() {
+  const RUNES = [
+    "El","Eld","Tir","Nef","Eth","Ith","Tal","Ral","Ort","Thul",
+    "Amn","Sol","Shael","Dol","Hel","Io","Lum","Ko","Fal","Lem",
+    "Pul","Um","Mal","Ist","Gul","Vex","Ohm","Lo","Sur","Ber","Jah","Cham","Zod"
+  ];
+  const ENIGMA_PARTS = [{name:"Jah",idx:30},{name:"Ith",idx:5},{name:"Ber",idx:29}];
+  const TARGET_SET = new Set([30,5,29]);
+
+  function getDivisor(i) { return i < 20 ? 3 : 2; }
+
+  // Try loading from localStorage
+  const STORAGE_KEY = 'enigma-calc-stash';
+  const RESERVE_KEY = 'enigma-calc-reserve';
+  let stash;
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    stash = (saved && saved.length === 33) ? saved : null;
+  } catch(e) { stash = null; }
+
+  if (!stash) {
+    stash = [
+      12,14,34,29,38,28,45,35,83,0,
+      24,78,17,22,15,10,0,0,0,3,
+      7,5,7,7,3,2,0,0,0,1,
+      2,0,0
+    ];
+  }
+
+  let reserveEnigma;
+  try {
+    const savedR = localStorage.getItem(RESERVE_KEY);
+    reserveEnigma = savedR !== null ? savedR === 'true' : true;
+  } catch(e) { reserveEnigma = true; }
+
+  function save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(stash));
+      localStorage.setItem(RESERVE_KEY, String(reserveEnigma));
+    } catch(e) {}
+  }
+
+  function buildRows() {
+    const container = document.getElementById('rows');
+    container.innerHTML = '';
+    for (let i = 0; i < 33; i++) {
+      const isTarget = TARGET_SET.has(i);
+      const isCutoff = i === 20;
+      const cls = ['row'];
+      if (isTarget) cls.push('target');
+      else if (isCutoff) cls.push('cutoff');
+      else if (i % 2 === 0) cls.push('even');
+
+      const d = i < 32 ? getDivisor(i) : null;
+      const dClass = d === 3 ? 'd3' : d === 2 ? 'd2' : '';
+
+      const row = document.createElement('div');
+      row.className = cls.join(' ');
+      row.innerHTML =
+        '<div class="rname">' + RUNES[i] + '<span class="num">#' + (i+1) + '</span></div>' +
+        '<div style="text-align:center"><input type="number" min="0" id="in-' + i + '" value="' + (stash[i] || '') + '" placeholder="0"></div>' +
+        '<div class="divisor ' + dClass + '">' + (d ? '÷'+d : '') + '</div>' +
+        '<div class="total-col" id="total-' + i + '"></div>' +
+        '<div class="arrow-col" id="arrow-' + i + '"></div>' +
+        '<div class="left-col" id="left-' + i + '"></div>';
+      container.appendChild(row);
+
+      (function(idx) {
+        row.querySelector('input').addEventListener('input', function() {
+          stash[idx] = Math.max(0, parseInt(this.value) || 0);
+          recalc();
+          save();
+        });
+      })(i);
+    }
+  }
+
+  function recalc() {
+    var r = stash.slice();
+    var reserved = {};
+
+    if (reserveEnigma) {
+      for (var p = 0; p < ENIGMA_PARTS.length; p++) {
+        var idx = ENIGMA_PARTS[p].idx;
+        if (r[idx] >= 1) { r[idx] -= 1; reserved[idx] = true; }
+        else { reserved[idx] = false; }
+      }
+    }
+
+    var preCube = new Array(33);
+    for (var i = 0; i < 33; i++) {
+      preCube[i] = r[i];
+      if (i < 32) {
+        var d = getDivisor(i);
+        var up = Math.floor(r[i] / d);
+        r[i] = r[i] % d;
+        r[i+1] += up;
+      }
+    }
+
+    if (reserveEnigma) {
+      for (var p = 0; p < ENIGMA_PARTS.length; p++) {
+        var idx = ENIGMA_PARTS[p].idx;
+        if (reserved[idx]) r[idx] += 1;
+      }
+    }
+
+    for (var i = 0; i < 33; i++) {
+      var isTarget = TARGET_SET.has(i);
+      var totalAtLevel = preCube[i] + (reserveEnigma && isTarget && reserved[i] ? 1 : 0);
+      var hasInflow = totalAtLevel > stash[i];
+
+      var totalEl = document.getElementById('total-' + i);
+      var arrowEl = document.getElementById('arrow-' + i);
+      var leftEl = document.getElementById('left-' + i);
+
+      totalEl.textContent = hasInflow ? totalAtLevel : '';
+      totalEl.style.color = hasInflow ? '#b89040' : '#5a4a2a';
+      arrowEl.textContent = hasInflow ? '→' : '';
+
+      leftEl.textContent = r[i];
+      if (r[i] > 0) {
+        leftEl.style.color = isTarget ? '#50c878' : '#c4a862';
+        leftEl.style.fontWeight = isTarget ? '700' : '400';
+      } else {
+        leftEl.style.color = '#2a2418';
+        leftEl.style.fontWeight = '400';
+      }
+    }
+
+    var canMake = ENIGMA_PARTS.every(function(e) { return r[e.idx] >= 1; });
+    var statusEl = document.getElementById('status');
+    var titleEl = document.getElementById('status-title');
+    var partsEl = document.getElementById('status-parts');
+
+    statusEl.className = 'status ' + (canMake ? 'ok' : 'no');
+    titleEl.textContent = canMake ? '✓ ENIGMA IS POSSIBLE' : '✗ NOT ENOUGH RUNES';
+
+    partsEl.innerHTML = ENIGMA_PARTS.map(function(e) {
+      var have = r[e.idx];
+      var ok = have >= 1;
+      return '<div class="status-part" style="color:' + (ok ? '#50c878' : '#e85050') + '">' +
+        '<span class="rname">' + e.name + '</span> <span style="opacity:0.7">×' + have + '</span> ' +
+        (ok ? '✓' : '✗') + '</div>';
+    }).join('');
+  }
+
+  document.getElementById('toggle-reserve').addEventListener('click', function() {
+    reserveEnigma = !reserveEnigma;
+    var track = document.getElementById('toggle-track');
+    track.className = 'toggle-track ' + (reserveEnigma ? 'on' : 'off');
+    recalc();
+    save();
+  });
+
+  // Set initial toggle state
+  document.getElementById('toggle-track').className = 'toggle-track ' + (reserveEnigma ? 'on' : 'off');
+
+  document.getElementById('btn-clear').addEventListener('click', function() {
+    for (var i = 0; i < 33; i++) {
+      stash[i] = 0;
+      document.getElementById('in-' + i).value = '';
+    }
+    recalc();
+    save();
+  });
+
+  buildRows();
+  recalc();
+})();
+</script>
+</body>
+</html>
